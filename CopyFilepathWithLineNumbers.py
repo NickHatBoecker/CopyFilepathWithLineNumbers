@@ -29,14 +29,15 @@ class CopyReferenceCommand(sublime_plugin.TextCommand):
         filename = self.view.file_name()
         if len(filename) > 0:
             # Copy shortest relpath for file compared to open folders
-            relativePath = min(
-                (
-                    os.path.relpath(filename, folder)
-                    for folder in sublime.active_window().folders()
-                ),
-                key=len,
-            )
+            paths = []
+            for folder in sublime.active_window().folders():
+                try:
+                    paths.append(os.path.relpath(filename, folder))
+                except ValueError:
+                    # Windows cannot make a relative path across drives.
+                    continue
+            relativePath = min(paths, key=len) if paths else filename
             sublime.set_clipboard(relativePath + ':' + getLines(self))
-            sublime.status_message("Copied relative path with line")
+            sublime.status_message("Copied relative path with line" if paths else "Copied path with line")
     def is_enabled(self):
         return bool(self.view.file_name() and len(self.view.file_name()) > 0)
